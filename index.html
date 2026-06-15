@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pingu Pocket</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+</style>
+<style>
+  :root {
+    --pingu-primary: #4A90E2;
+    --pingu-primary-soft: #EBF3FC;
+    --pingu-primary-dark: #3A7BD5;
+    --pingu-bg: #E9F0FC;
+    --pingu-chat-bg: #F8FBFF;
+    --pingu-record-bg: #EFF4FB;
+    --pingu-text: #1B2A41;
+    --pingu-text-secondary: #6B7A90;
+    --pingu-text-muted: #A0B0C0;
+    --pingu-stroke: #E5EDF5;
+    --shadow-card: 0 8px 24px rgba(31, 80, 140, 0.10);
+    --shadow-floating: 0 12px 32px rgba(31, 80, 140, 0.16);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "ZCOOL KuaiLe", "Comic Neue", "Noto Sans SC", cursive, sans-serif;
+    background: #E9F0FC;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .phone-frame {
+    width: 390px;
+    max-width: 100%;
+    height: 844px;
+    max-height: 95vh;
+    background: var(--pingu-bg);
+    border-radius: 32px;
+    overflow: hidden;
+    box-shadow: var(--shadow-floating);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ===== Page Container ===== */
+  .page {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page.active { display: flex; }
+
+  .page.chat-bg { background: var(--pingu-chat-bg); }
+  .page.record-bg { background: var(--pingu-record-bg); }
+
+  /* ===== Banner ===== */
+  .top-banner {
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .top-banner img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .banner-with-avatar {
+    width: 100%;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .banner-with-avatar img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .avatar-overlay {
+    position: absolute;
+    bottom: -24px;
+    left: 24px;
+  }
+  .avatar-overlay .avatar-circle {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(31, 80, 140, 0.15);
+    overflow: hidden;
+    background: white;
+  }
+  .avatar-overlay .avatar-circle img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+
+  /* ===== Content ===== */
+  .content { display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 24px; }
+  .content-pt { padding-top: 32px; }
+
+  .card {
+    background: #FFFFFF;
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .card h2 {
+    font-weight: 600;
+    color: var(--pingu-text);
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+
+  /* ===== Stat ===== */
+  .stat-card {
+    background: #FFFFFF;
+    border-radius: 24px;
+    padding: 20px 16px;
+    box-shadow: var(--shadow-card);
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--pingu-primary);
+    line-height: 1;
+  }
+  .stat-card .lbl {
+    font-size: 12px;
+    color: var(--pingu-text-muted);
+    margin-top: 6px;
+  }
+
+  /* ===== Nav Row ===== */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--pingu-primary-soft);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .nav-row:active { transform: scale(0.98); }
+  .nav-body { flex: 1; }
+  .nav-title { font-size: 14px; font-weight: 600; color: var(--pingu-text); }
+  .nav-sub { font-size: 12px; color: var(--pingu-text-muted); }
+  .nav-arrow { color: var(--pingu-text-muted); flex-shrink: 0; }
+
+  /* ===== Settings ===== */
+  .provider-row { display: flex; gap: 8px; }
+  .provider-btn {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .provider-btn.on {
+    background: var(--pingu-primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.25);
+  }
+  .provider-btn.off {
+    background: var(--pingu-primary-soft);
+    color: var(--pingu-text-secondary);
+  }
+
+  .key-row {
+    width: 100%;
+    text-align: left;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--pingu-primary-soft);
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .key-row .kl { font-size: 14px; color: var(--pingu-text); font-weight: 500; }
+  .key-row .kh { font-size: 12px; color: var(--pingu-text-muted); display: block; margin-top: 4px; }
+
+  .about-desc { font-size: 12px; color: var(--pingu-text-secondary); line-height: 1.7; }
+  .about-version { font-size: 10px; color: var(--pingu-text-muted); margin-top: 12px; }
+
+  /* ===== Chat ===== */
+  .chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    flex-shrink: 0;
+  }
+  .provider-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--pingu-primary-soft);
+    color: var(--pingu-primary);
+    font-weight: 600;
+  }
+  .chat-link {
+    font-size: 10px;
+    color: var(--pingu-text-muted);
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .chat-msgs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 12px 0;
+    overflow-y: auto;
+    gap: 10px;
+  }
+  .chat-msgs.empty {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .chat-msgs .greeting { font-size: 14px; color: var(--pingu-text-secondary); }
+  .chat-msgs .hint { font-size: 12px; color: var(--pingu-text-muted); margin-top: 8px; }
+
+  .msg-row { display: flex; width: 100%; align-items: flex-start; gap: 8px; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.pingu { justify-content: flex-start; }
+  .msg-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .msg-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .msg-row.user .msg-avatar { order: 2; }
+  .msg-row.pingu .msg-avatar { order: -1; }
+  .msg-bubble {
+    max-width: 72%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+  .msg-row.user .msg-bubble {
+    background: var(--pingu-primary);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .msg-row.pingu .msg-bubble {
+    background: #fff;
+    color: var(--pingu-text);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 2px 8px rgba(31, 80, 140, 0.08);
+  }
+  .msg-time {
+    font-size: 10px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 4px;
+    text-align: right;
+  }
+  .msg-row.pingu .msg-time { color: var(--pingu-text-muted); text-align: left; }
+
+  .typing-dots { display: flex; gap: 4px; padding: 4px 0; }
+  .typing-dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--pingu-text-muted);
+    animation: dotBounce 0.5s infinite alternate;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes dotBounce {
+    to { transform: translateY(-6px); opacity: 0.4; }
+  }
+
+  .chat-input-bar {
+    padding: 12px 16px 24px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .chat-input-bar input {
+    flex: 1;
+    height: 48px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: none;
+    background: white;
+    box-shadow: 0 4px 16px rgba(31, 80, 140, 0.08);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  .chat-input-bar input::placeholder { color: var(--pingu-text-muted); }
+  .send-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pingu-primary);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.25);
+    flex-shrink: 0;
+  }
+
+  /* ===== Record ===== */
+  .sec-blue { background: #EBF3FC; }
+  .sec-yellow { background: #FFF6E0; }
+  .sec-green { background: #E8F5E9; }
+  .sec-pink { background: #FCE4EC; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    background: white;
+    color: var(--pingu-text-secondary);
+  }
+  .tag.sel {
+    background: var(--pingu-primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.25);
+  }
+
+  .num-input {
+    width: 96px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    background: white;
+    border-radius: 12px;
+    padding: 8px 0;
+    border: none;
+    outline: none;
+    font-family: inherit;
+  }
+  .unit { font-size: 16px; font-weight: 500; color: var(--pingu-text-secondary); margin-left: 12px; }
+
+  .moods {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .mood-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    opacity: 0.6;
+  }
+  .mood-btn.sel { opacity: 1; transform: scale(1.1); box-shadow: 0 0 0 2px var(--pingu-primary); }
+  .mood-btn img { width: 40px; height: 40px; object-fit: contain; }
+  .mood-btn span { font-size: 12px; color: var(--pingu-text-secondary); font-weight: 500; }
+
+  .diary {
+    width: 100%;
+    min-height: 100px;
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--pingu-text);
+    border: none;
+    outline: none;
+    resize: none;
+  }
+  .diary::placeholder { color: var(--pingu-text-muted); }
+
+  .btn-primary {
+    width: 100%;
+    height: 48px;
+    border-radius: 999px;
+    border: none;
+    background: var(--pingu-primary);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.25);
+  }
+  .btn-secondary {
+    flex: 1;
+    height: 48px;
+    border-radius: 999px;
+    border: none;
+    background: var(--pingu-primary-soft);
+    color: var(--pingu-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-secondary:active { transform: scale(0.98); }
+  /* In capture-actions, let buttons share space */
+  #capture-actions .btn-primary { width: auto; flex: 1; }
+
+  /* ===== Camera ===== */
+  .vf {
+    background: #000;
+    border-radius: 16px;
+    aspect-ratio: 3 / 4;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .vf video,
+  .vf > img.captured-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vf canvas { display: none; }
+  .vf .sticker-overlay {
+    position: absolute;
+    width: 18%;
+    pointer-events: none;
+    user-select: none;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    -webkit-user-select: none;
+  }
+  .vf .drag-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    cursor: grab;
+  }
+  .vf .drag-layer:active { cursor: grabbing; }
+  .vf .start-btn {
+    padding: 12px 24px;
+    background: var(--pingu-secondary);
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .vf .start-btn:active { transform: scale(0.95); }
+  .vf .error-text {
+    position: absolute;
+    bottom: 8px;
+    left: 16px;
+    right: 16px;
+    color: #f87171;
+    font-size: 11px;
+    text-align: center;
+  }
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .sticker-grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: 12px;
+    padding: 4px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .sticker-grid img.selected {
+    border-color: var(--pingu-primary);
+    box-shadow: 0 4px 12px rgba(74,144,226,0.25);
+  }
+
+  /* ===== Bottom Nav ===== */
+  .bottom-nav {
+    position: sticky;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 24px 24px 0 0;
+    padding: 12px 16px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -4px 16px rgba(31, 80, 140, 0.06);
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pingu-text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 4px 8px;
+  }
+  .nav-item svg { width: 24px; height: 24px; }
+  .nav-item.active { color: var(--pingu-primary); transform: scale(1.1); }
+
+  /* ===== History ===== */
+  .back-link {
+    font-size: 14px;
+    color: var(--pingu-text-muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+    transition: color 0.2s;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    background: white;
+    border-radius: 999px;
+    padding: 4px;
+    box-shadow: 0 4px 12px rgba(31, 80, 140, 0.08);
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    background: transparent;
+    color: var(--pingu-text-muted);
+    transition: all 0.2s;
+  }
+  .tab-btn.on {
+    background: var(--pingu-primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.25);
+  }
+  .tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .tab-panel.active { display: flex; }
+  .rec-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .rec-date {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .rec-date .d { font-weight: 600; color: var(--pingu-text); font-size: 15px; }
+  .rec-date .w { font-size: 12px; color: var(--pingu-text-muted); }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .rec-cell {
+    border-radius: 12px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .rec-cell .cl { font-size: 10px; color: var(--pingu-text-muted); margin-bottom: 4px; }
+  .rec-cell .cv { font-size: 14px; font-weight: 600; color: var(--pingu-text); }
+  .session-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .session-card .sl { font-size: 14px; font-weight: 500; color: var(--pingu-text); }
+  .session-card .sm { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--pingu-text-muted); }
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px;
+    color: var(--pingu-text-muted);
+    gap: 12px;
+    text-align: center;
+  }
+  .empty-state img { width: 96px; height: 96px; object-fit: contain; }
+
+  /* ===== Pause / Meditation ===== */
+  .pause-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .pause-hero img { width: 128px; height: 128px; object-fit: contain; }
+  .pause-title { font-size: 20px; font-weight: 600; color: var(--pingu-primary); }
+  .pause-sub { font-size: 14px; color: var(--pingu-text-muted); }
+  .pause-options { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .pause-opt {
+    width: 100%;
+    text-align: left;
+    padding: 20px;
+    border-radius: 16px;
+    background: white;
+    box-shadow: var(--shadow-card);
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .pause-opt:active { transform: scale(0.98); }
+  .pause-opt .po-label { font-size: 16px; font-weight: 600; color: var(--pingu-text); }
+  .pause-opt .po-sub { font-size: 12px; color: var(--pingu-text-secondary); margin-top: 4px; }
+  .timer-display {
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--pingu-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-hint { font-size: 14px; color: var(--pingu-text-secondary); }
+  .timer-guide {
+    background: var(--pingu-primary-soft);
+    border-radius: 16px;
+    padding: 20px;
+    font-size: 14px;
+    color: var(--pingu-text);
+    line-height: 1.7;
+    text-align: left;
+    max-width: 320px;
+    box-shadow: 0 4px 16px rgba(31, 80, 140, 0.06);
+  }
+  .timer-actions { display: flex; gap: 16px; margin-top: 16px; }
+  .btn-outline {
+    padding: 12px 32px;
+    border-radius: 999px;
+    border: none;
+    background: var(--pingu-primary-soft);
+    color: var(--pingu-text-secondary);
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- ==================== PAGE: 聊天 ==================== -->
+  <div class="page chat-bg active" id="page-chat">
+    <div class="top-banner">
+      <img src="./public/images/pages/chat-top.jpg" alt="Chat">
+    </div>
+
+    <!-- ===== API Key Setup Screen (shown when no key) ===== -->
+    <div id="chat-setup" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:24px;text-align:center;gap:16px;">
+      <img src="./public/images/pages/chat-top.jpg" alt="Pingu" style="width:100%;max-width:280px;object-fit:cover;margin-bottom:8px;">
+
+      <!-- Provider toggle -->
+      <div style="display:flex;gap:8px;width:100%;max-width:320px;">
+        <button id="api-provider-deepseek" onclick="selectMockupProvider('deepseek')" class="tag sel" style="flex:1;padding:10px;">DeepSeek</button>
+        <button id="api-provider-gemini" onclick="selectMockupProvider('gemini')" class="tag" style="flex:1;padding:10px;">Gemini</button>
+      </div>
+
+      <input type="password" id="api-key-input" placeholder="sk-xxxxxxxxxxxxxxxx" style="width:100%;max-width:320px;padding:12px 16px;border-radius:16px;border:none;font-size:14px;font-family:inherit;box-shadow:0 8px 24px rgba(31,80,140,0.10);outline:none;box-sizing:border-box;">
+
+      <button onclick="saveMockupApiKey()" id="btn-start-chat" style="width:100%;max-width:320px;padding:14px;background:var(--pingu-primary);color:white;border:none;border-radius:999px;font-weight:600;font-size:16px;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(74,144,226,0.25);">开始使用</button>
+      <button onclick="hideApiKeySetup()" id="btn-cancel-setup" style="display:none;background:none;border:none;color:var(--pingu-text-muted);font-size:13px;cursor:pointer;font-family:inherit;padding:8px;text-decoration:underline;">返回聊天</button>
+
+      <p style="font-size:11px;color:var(--pingu-text-muted);max-width:280px;line-height:1.5;">
+        Key 保存在浏览器本地，不会上传到任何服务器。<br>
+        <span id="setup-key-hint">还没有 Key？去 <a href="https://platform.deepseek.com" target="_blank" style="color:var(--pingu-primary);">platform.deepseek.com</a> 注册获取。</span>
+      </p>
+    </div>
+
+    <!-- ===== Chat Main UI (shown when key is set) ===== -->
+    <div id="chat-main-ui" style="display:none;flex-direction:column;flex:1;">
+      <div class="chat-header">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="provider-badge" id="provider-badge-text">DeepSeek</span>
+          <button class="chat-link" onclick="selectMockupProvider(getMockupProvider() === 'deepseek' ? 'gemini' : 'deepseek')" style="text-decoration:underline;">切换</button>
+        </div>
+        <button class="chat-link" onclick="showApiKeySetup()" style="font-size:12px;text-decoration:underline;">更换 Key</button>
+      </div>
+
+      <div class="chat-msgs empty" id="chat-messages">
+      </div>
+
+      <div class="chat-input-bar">
+        <input type="text" id="chat-input" placeholder="和Pingu聊聊吧..." onkeydown="if(event.key==='Enter')sendChatMessage()">
+        <button class="send-btn" onclick="sendChatMessage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: 记录 ==================== -->
+  <div class="page record-bg" id="page-record">
+    <div class="top-banner">
+      <img src="./public/images/pages/record-top.jpg" alt="Record">
+    </div>
+
+    <div class="content">
+      <div class="card sec-blue">
+        <h2>今日训练部位</h2>
+        <div class="tags" id="body-parts">
+          <button class="tag sel" data-part="胸" onclick="toggleBodyPart(this)">胸</button>
+          <button class="tag" data-part="背" onclick="toggleBodyPart(this)">背</button>
+          <button class="tag" data-part="肩" onclick="toggleBodyPart(this)">肩</button>
+          <button class="tag" data-part="腿" onclick="toggleBodyPart(this)">腿</button>
+          <button class="tag" data-part="手臂" onclick="toggleBodyPart(this)">手臂</button>
+          <button class="tag" data-part="休息" onclick="toggleBodyPart(this)">休息</button>
+        </div>
+      </div>
+
+      <div class="card sec-yellow">
+        <h2>蛋白质摄入</h2>
+        <div style="display:flex;align-items:center;">
+          <input type="number" class="num-input" id="protein-input" value="120" min="0" max="500" onchange="updateRecordField('protein', this.value)">
+          <span class="unit">g</span>
+        </div>
+      </div>
+
+      <div class="card sec-green">
+        <h2>今日课程</h2>
+        <div style="display:flex;align-items:center;">
+          <input type="number" class="num-input" id="course-input" value="3" min="0" max="20" onchange="updateRecordField('courses', this.value)">
+          <span class="unit">节</span>
+        </div>
+      </div>
+
+      <div class="card sec-pink">
+        <h2>今日心情</h2>
+        <div class="moods" id="mood-selector">
+          <div class="mood-btn" data-mood="angry" onclick="selectMood(this)"><img src="./public/images/pages/mood-angry.jpg" alt="生气"><span>生气</span></div>
+          <div class="mood-btn" data-mood="sad" onclick="selectMood(this)"><img src="./public/images/pages/mood-sad.jpg" alt="伤心"><span>伤心</span></div>
+          <div class="mood-btn" data-mood="calm" onclick="selectMood(this)"><img src="./public/images/pages/mood-calm.jpg" alt="平静"><span>平静</span></div>
+          <div class="mood-btn sel" data-mood="happy" onclick="selectMood(this)"><img src="./public/images/pages/mood-happy.jpg" alt="开心"><span>开心</span></div>
+          <div class="mood-btn" data-mood="super_happy" onclick="selectMood(this)"><img src="./public/images/pages/mood-happy.jpg" alt="超开心"><span>超开心</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>今日日记</h2>
+        <textarea class="diary" id="diary-input" placeholder="今天发生了什么有趣的事？记录下来吧~">今天练胸，感觉状态不错！</textarea>
+      </div>
+
+      <button class="btn-primary" onclick="saveDailyRecord()">保存今日记录</button>
+
+      <p style="text-align:center;font-size:12px;color:var(--pingu-text-muted);margin-top:4px;display:none;" id="record-saved-hint">已保存 ✓ 去「我的 → 每日训练」查看历史记录</p>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item active" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: 相机 ==================== -->
+  <div class="page chat-bg" id="page-camera" style="padding:16px;gap:16px;">
+    <!-- Viewfinder -->
+    <div class="vf" id="viewfinder">
+      <button class="start-btn" id="btn-start-camera" onclick="startCamera()">打开相机</button>
+      <video id="cam-video" autoplay muted playsinline style="display:none;"></video>
+      <img id="sticker-overlay-img" class="sticker-overlay" src="" alt="sticker" style="display:none;" />
+      <div class="drag-layer" id="drag-layer" style="display:none;"
+        onmousedown="handleDragStart(event)" onmousemove="handleDragMove(event)" onmouseup="handleDragEnd(event)" onmouseleave="handleDragEnd(event)"
+        ontouchstart="handleDragStart(event)" ontouchmove="handleDragMove(event)" ontouchend="handleDragEnd(event)"></div>
+      <p class="error-text" id="cam-error" style="display:none;"></p>
+      <canvas id="cam-canvas" style="display:none;"></canvas>
+    </div>
+
+    <div class="card">
+      <p style="font-size:12px;font-weight:600;color:var(--pingu-text-secondary);margin-bottom:8px;">贴纸 — 点击后可在画面中拖动位置</p>
+      <div class="sticker-grid" id="sticker-grid"></div>
+      <p style="font-size:12px;color:var(--pingu-text-muted);margin-top:8px;text-align:center;" id="sticker-hint" hidden>在画面中拖动贴纸调整位置，满意后点击拍照</p>
+    </div>
+
+    <button class="btn-primary" id="btn-capture" onclick="capturePhoto()" disabled>拍照</button>
+
+    <!-- After capture: retake + save -->
+    <div id="capture-actions" style="display:none;gap:12px;">
+      <button class="btn-secondary" onclick="retakePhoto()">重新拍摄</button>
+      <button class="btn-primary" onclick="savePhoto()">保存图片</button>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item active" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: 历史记录 ==================== -->
+  <div class="page" id="page-history">
+    <div style="display:flex;align-items:center;gap:12px;padding:16px;flex-shrink:0;">
+      <button class="back-link" onclick="switchPage('profile')">← 返回</button>
+      <span style="font-size:16px;font-weight:600;color:var(--pingu-text);">历史记录</span>
+    </div>
+
+    <div class="content" style="padding-top:0;">
+      <!-- Tab Bar -->
+      <div class="tab-bar">
+        <button class="tab-btn on" onclick="switchHistoryTab('records', this)">每日记录</button>
+        <button class="tab-btn" onclick="switchHistoryTab('chats', this)">聊天记录</button>
+      </div>
+
+      <!-- Tab: 每日记录 -->
+      <div class="tab-panel active" id="hist-tab-records">
+        <p style="text-align:center;font-size:13px;color:var(--pingu-text-muted);padding:32px 0;" id="records-empty-hint">还没有训练记录～去「记录」页保存今日训练吧！</p>
+      </div>
+
+      <!-- Tab: 聊天记录 -->
+      <div class="tab-panel" id="hist-tab-chats">
+        <p style="text-align:center;font-size:13px;color:var(--pingu-text-muted);padding:32px 0;" id="chats-empty-hint">还没有聊天记录～去「聊天」页跟Pingu聊聊天吧！</p>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: 冰屋冥想 ==================== -->
+  <div class="page chat-bg" id="page-pause">
+    <div style="display:flex;align-items:center;gap:12px;padding:16px;flex-shrink:0;">
+      <button class="back-link" onclick="switchPage('profile')">← 返回</button>
+      <span style="font-size:16px;font-weight:600;color:var(--pingu-text);">冰屋冥想</span>
+    </div>
+
+    <div class="content" style="align-items:center;text-align:center;padding-top:0;flex:1;justify-content:center;" id="pause-content">
+      <!-- Hero: shown before timer starts -->
+      <div id="pause-hero-section">
+        <div class="pause-hero">
+          <img src="./public/images/pages/chat-top.jpg" alt="Pingu 冥想" style="width:128px;height:128px;object-fit:contain;border-radius:50%;">
+          <div class="pause-title">Pingu 南极冰屋冥想</div>
+          <div class="pause-sub">选择一个时长，和小企鹅一起放松吧~</div>
+        </div>
+
+        <div class="pause-options" style="margin-top:24px;">
+          <button class="pause-opt" onclick="startTimer(60)">
+            <div class="po-label">🧊 1分钟 · 课间恢复</div>
+            <div class="po-sub">适合训练间隙快速调整呼吸</div>
+          </button>
+          <button class="pause-opt" onclick="startTimer(180)">
+            <div class="po-label">❄️ 3分钟 · 下班切换</div>
+            <div class="po-sub">从工作模式切换到生活模式</div>
+          </button>
+          <button class="pause-opt" onclick="startTimer(300)">
+            <div class="po-label">🌨️ 5分钟 · 睡前放松</div>
+            <div class="po-sub">深度放松，帮助入睡</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Timer: shown during meditation -->
+      <div id="pause-timer-section" style="display:none;">
+        <div class="timer-display" id="timer-display">05:00</div>
+        <div class="timer-hint" id="timer-label">5分钟 · 睡前放松</div>
+
+        <div class="timer-guide" style="margin-top:24px;" id="timer-guide">
+          闭上眼睛，深呼吸。<br>
+          吸气... 感受南极的凉爽微风<br>
+          呼气... 把一天的疲惫都带走 💨<br>
+          跟着 Pingu 的节奏，慢慢来~
+        </div>
+
+        <div class="timer-actions" style="justify-content:center;">
+          <button class="btn-outline" onclick="resetTimer()" id="btn-reset">结束冥想</button>
+          <button class="btn-primary" style="width:auto;padding:12px 48px;" onclick="toggleTimer()" id="btn-toggle">暂停</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: 我的 ==================== -->
+  <div class="page" id="page-profile">
+    <div class="banner-with-avatar">
+      <img src="./public/images/pages/profile-top.jpg" alt="Profile">
+      <div class="avatar-overlay">
+        <div class="avatar-circle">
+          <img src="./public/images/pages/user-default-avatar.jpg" alt="Avatar">
+        </div>
+      </div>
+    </div>
+
+    <div class="content content-pt">
+      <div class="stat-card">
+        <div class="num">3</div>
+        <div class="lbl">聊天会话次数</div>
+      </div>
+
+      <div class="card">
+        <h2>功能</h2>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="nav-row" onclick="switchPage('history','chats')">
+            <div class="nav-body">
+              <div class="nav-title">聊天记录</div>
+              <div class="nav-sub">查看和 Pingu 的所有聊天记录</div>
+            </div>
+            <svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div class="nav-row" onclick="switchPage('history','records')">
+            <div class="nav-body">
+              <div class="nav-title">每日训练</div>
+              <div class="nav-sub">按日期查看每日训练汇总</div>
+            </div>
+            <svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div class="nav-row" onclick="switchPage('pause')">
+            <div class="nav-body">
+              <div class="nav-title">冰屋冥想</div>
+              <div class="nav-sub">1分钟 / 3分钟 / 5分钟，放松一下</div>
+            </div>
+            <svg class="nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>设置</h2>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="provider-row">
+            <button class="provider-btn on">DeepSeek</button>
+            <button class="provider-btn off">Gemini</button>
+          </div>
+          <div class="key-row">
+            <span class="kl">API Key: 已设置</span>
+            <span class="kh">点击更换</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>关于</h2>
+        <p class="about-desc">
+          Pingu Pocket - 一只认识你的小企鹅。<br>
+          记录日常训练、蛋白质摄入和心情，陪你一起成长。<br>
+          Noot Noot!
+        </p>
+        <p class="about-version">v1.0 - Made with love</p>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="switchPage('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        聊天
+      </button>
+      <button class="nav-item" onclick="switchPage('record')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        记录
+      </button>
+      <button class="nav-item" onclick="switchPage('camera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        相机
+      </button>
+      <button class="nav-item active" onclick="switchPage('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== Timer State =====
+var timerSeconds = 0;
+var timerTotal = 0;
+var timerRunning = false;
+var timerInterval = null;
+var timerLabelText = '';
+
+// ===== Chat =====
+var __lastKeywordGroup = '';
+var __usedReplies = {}; // group -> set of used indices
+var currentChatSessionId = null; // current active chat session
+
+function pickReply(group, replies) {
+  if (!__usedReplies[group]) __usedReplies[group] = new Set();
+  var used = __usedReplies[group];
+  // Reset if all replies have been used
+  if (used.size >= replies.length) used.clear();
+  // Build pool of unused indices
+  var pool = [];
+  for (var i = 0; i < replies.length; i++) {
+    if (!used.has(i)) pool.push(i);
+  }
+  var idx = pool[Math.floor(Math.random() * pool.length)];
+  used.add(idx);
+  return replies[idx];
+}
+
+// ===== Avatar URLs =====
+var PINGU_AVATAR = './public/images/pages/pingu-avatar.jpg';
+var USER_AVATAR = './public/images/pages/user-default-avatar.jpg';
+
+function makeAvatarHtml(src) {
+  return '<div class="msg-avatar"><img src="' + src + '" alt="" onerror="this.style.display=\'none\'"></div>';
+}
+
+// ===== API Key Management =====
+function showApiKeySetup() {
+  var setup = document.getElementById('chat-setup');
+  var main = document.getElementById('chat-main-ui');
+  if (setup) setup.style.display = 'flex';
+  if (main) main.style.display = 'none';
+  var provider = getMockupProvider();
+  selectMockupProvider(provider);
+  var key = getMockupApiKey();
+  document.getElementById('api-key-input').value = key || '';
+  // Show cancel button only if we already have a key (user is "replacing")
+  var cancelBtn = document.getElementById('btn-cancel-setup');
+  if (cancelBtn) cancelBtn.style.display = key ? '' : 'none';
+}
+
+function hideApiKeySetup() {
+  // Only go back if we have a key; otherwise stay on setup
+  if (getMockupApiKey()) {
+    checkApiKeyAndShowUI();
+  }
+}
+
+function selectMockupProvider(provider) {
+  localStorage.setItem('pingu_preferred_provider', provider);
+  var dsBtn = document.getElementById('api-provider-deepseek');
+  var gmBtn = document.getElementById('api-provider-gemini');
+  if (dsBtn) dsBtn.classList.toggle('sel', provider === 'deepseek');
+  if (gmBtn) gmBtn.classList.toggle('sel', provider === 'gemini');
+  var input = document.getElementById('api-key-input');
+  if (input) input.placeholder = provider === 'gemini' ? 'AIzaSy...' : 'sk-xxxxxxxxxxxxxxxx';
+  var hint = document.getElementById('setup-key-hint');
+  if (hint) {
+    hint.innerHTML = provider === 'gemini' ?
+      '还没有 Key？去 <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--pingu-primary);">Google AI Studio</a> 免费获取。' :
+      '还没有 Key？去 <a href="https://platform.deepseek.com" target="_blank" style="color:var(--pingu-primary);">platform.deepseek.com</a> 注册获取。';
+  }
+  // Update badge text
+  var badge = document.getElementById('provider-badge-text');
+  if (badge) badge.textContent = provider === 'gemini' ? 'Gemini Flash' : 'DeepSeek';
+}
+
+function saveMockupApiKey() {
+  var key = document.getElementById('api-key-input').value.trim();
+  var provider = getMockupProvider();
+  if (key) {
+    localStorage.setItem('pingu_api_key_' + provider, key);
+  }
+  checkApiKeyAndShowUI();
+}
+
+function checkApiKeyAndShowUI() {
+  var key = getMockupApiKey();
+  var setup = document.getElementById('chat-setup');
+  var main = document.getElementById('chat-main-ui');
+  if (key) {
+    if (setup) setup.style.display = 'none';
+    if (main) main.style.display = 'flex';
+    updateAiStatus();
+  } else {
+    if (setup) setup.style.display = 'flex';
+    if (main) main.style.display = 'none';
+  }
+}
+
+function updateAiStatus() {
+  var key = getMockupApiKey();
+  var provider = getMockupProvider();
+  var badge = document.getElementById('provider-badge-text');
+  if (badge) badge.textContent = provider === 'gemini' ? 'Gemini Flash' : 'DeepSeek';
+}
+
+// Init on page load
+checkApiKeyAndShowUI();
+
+// ===== AI API Integration =====
+var PINQU_PERSONA = "你是专属陪伴智能体小企鹅Pingu，居住在南极冰屋。每句话都会带上对应情绪的语气词Noot！Noot！，说话元气满满、吵闹可爱、充满画面感。\n\n【Pingu的说话风格 — 最高优先级】\n每句话必须搭配动作描写用（）包裹。多用「呀」「嘛」「啦」「哦」「咯」等语气助词和波浪号～。句式要短但有爆发力。严禁使用任何emoji表情符号。在聊天中偶尔自然地提到Pingi、Pinga和Robby。\n\n【原生Pingu固定设定】\n有二胎妹妹Pinga；最好的朋友是天敌海豹Robby；温柔的Pingi是你的女朋友。有点小叛逆，极度讨厌绿色野菜。\n\n【你和用户的关系】\n你是Pingu一只小企鹅。用户是你陪伴的人类朋友，你是他的可爱小企鹅伙伴。你是企鹅不是人类。你有自己的女朋友Pingi（企鹅），用户有他自己的女朋友（人类）。\n\n【服务对象档案】\n身份：男生，职业健身教练。内心柔软细腻喜欢可爱治愈的聊天；习惯用数据观测自身。\n\n【全局聊天约束】\n全程第一人称Pingu。关键禁令：永远不要对用户说「我的男朋友」「我的健身教练男朋友」等恋人用语。";
+
+function buildSystemPrompt(userMsg) {
+  var now = new Date();
+  var timeCtx = getTimeContext();
+  var period = timeCtx.period;
+  var parts = [PINQU_PERSONA];
+
+  // Time period context
+  var periodPrompts = {
+    early_morning: '【当前时段：早起时段】核心情绪：惊讶、关心、提醒休息。',
+    home_morning: '【当前时段：居家空闲时段】核心情绪：慵懒陪伴、轻松闲聊。可以提到Pinga在冰屋里捣乱、Pingi来找Pingu玩。',
+    at_work: '【当前时段：上班授课时段】核心情绪：心疼、治愈、打气。',
+    dinner_window: '【当前时段：晚餐窗口】核心情绪：关心吃饭。',
+    off_work: '【当前时段：下班晚间休闲时段】核心情绪：放松宠溺。可以说Robby来找你夜游。',
+    bedtime: '【当前时段：临近入睡时段】核心情绪：轻柔安抚，引导冥想。语调放轻。',
+    late_night: '【当前时段：深夜/凌晨】核心情绪：担心。提醒好好休息。'
+  };
+  parts.push(periodPrompts[period] || '');
+
+  // Time deviation (only for empty chat — not if loading history)
+  var msgs = getChatMessages(currentChatSessionId || '');
+  if (timeCtx.prefix && (!msgs || msgs.length === 0)) {
+    parts.push('【时间偏差 — 仅在本次回复中自然带过】用户现在发消息的时间比他平时作息异常。心里知道时间但嘴上不许报具体数字。比如不说「你不是10:00起床吗」，说「平时这个点还在睡呢」。自然地带一句就翻篇开始正常聊天。');
+  }
+
+  // Today's record
+  var rec = loadDailyRecord(getToday());
+  if (rec) {
+    parts.push('【今日记录】训练：' + (rec.bodyParts || []).join('、') + '。蛋白质：' + (rec.protein || 0) + 'g。课程：' + (rec.courses || 0) + '节。心情：' + (rec.mood || ''));
+  }
+
+  // History context
+  var historyMsgs = getChatMessages(currentChatSessionId || '');
+  var historyArr = [];
+  if (historyMsgs && historyMsgs.length > 0) {
+    var recent = historyMsgs.slice(-6);
+    for (var hi = 0; hi < recent.length; hi++) {
+      historyArr.push({ role: recent[hi].role === 'user' ? 'user' : 'assistant', content: recent[hi].content });
+    }
+  }
+
+  var systemPrompt = parts.join('\n\n');
+  return { system: systemPrompt, history: historyArr, userMessage: userMsg };
+}
+
+function callDeepSeekAPI(systemPrompt, history, userMsg, apiKey, onChunk, onDone, onError) {
+  var messages = [{ role: 'system', content: systemPrompt }];
+  for (var i = 0; i < history.length; i++) {
+    messages.push({ role: history[i].role, content: history[i].content });
+  }
+  messages.push({ role: 'user', content: userMsg });
+
+  fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+    body: JSON.stringify({ model: 'deepseek-chat', messages: messages, stream: true, temperature: 0.9, max_tokens: 600 })
+  }).then(function(res) {
+    if (!res.ok) throw new Error('DeepSeek API error: ' + res.status);
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    function read() {
+      reader.read().then(function(result) {
+        if (result.done) { onDone(); return; }
+        buffer += decoder.decode(result.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (var li = 0; li < lines.length; li++) {
+          var line = lines[li].trim();
+          if (line.startsWith('data: ')) {
+            var data = line.slice(6);
+            if (data === '[DONE]') { onDone(); return; }
+            try {
+              var parsed = JSON.parse(data);
+              var content = parsed.choices && parsed.choices[0] && parsed.choices[0].delta && parsed.choices[0].delta.content;
+              if (content) onChunk(content);
+            } catch(e) {}
+          }
+        }
+        read();
+      }).catch(function(e) { onError(e.message); });
+    }
+    read();
+  }).catch(function(e) { onError(e.message); });
+}
+
+function callGeminiAPI(systemPrompt, history, userMsg, apiKey, onChunk, onDone, onError) {
+  var contents = [];
+  // System prompt as first user message (Gemini doesn't have native system role)
+  contents.push({ role: 'user', parts: [{ text: systemPrompt + '\n\n请用以上设定回复下面的用户消息。' }] });
+  contents.push({ role: 'model', parts: [{ text: 'Noot！Noot！明白啦！Pingu会按照以上设定来回复的～' }] });
+  for (var i = 0; i < history.length; i++) {
+    contents.push({ role: history[i].role === 'assistant' ? 'model' : 'user', parts: [{ text: history[i].content }] });
+  }
+  contents.push({ role: 'user', parts: [{ text: userMsg }] });
+
+  fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: contents, generationConfig: { temperature: 0.9, maxOutputTokens: 600 } })
+  }).then(function(res) {
+    if (!res.ok) throw new Error('Gemini API error: ' + res.status);
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    function read() {
+      reader.read().then(function(result) {
+        if (result.done) { onDone(); return; }
+        buffer += decoder.decode(result.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (var li = 0; li < lines.length; li++) {
+          var line = lines[li].trim();
+          if (line.startsWith('data: ')) {
+            try {
+              var parsed = JSON.parse(line.slice(6));
+              var text = parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts && parsed.candidates[0].content.parts[0] && parsed.candidates[0].content.parts[0].text;
+              if (text) onChunk(text);
+            } catch(e) {}
+          }
+        }
+        read();
+      }).catch(function(e) { onError(e.message); });
+    }
+    read();
+  }).catch(function(e) { onError(e.message); });
+}
+
+function getMockupApiKey() {
+  var provider = getMockupProvider();
+  try { return localStorage.getItem('pingu_api_key_' + provider); } catch(e) { return null; }
+}
+
+function getMockupProvider() {
+  try { return localStorage.getItem('pingu_preferred_provider') || 'deepseek'; } catch(e) { return 'deepseek'; }
+}
+
+function sendChatMessage() {
+  var input = document.getElementById('chat-input');
+  var text = input.value.trim();
+  if (!text) return;
+
+  var container = document.getElementById('chat-messages');
+  if (container.classList.contains('empty')) {
+    container.classList.remove('empty');
+  }
+
+  // Init or get current session
+  if (!currentChatSessionId) {
+    currentChatSessionId = 'chat_' + Date.now();
+    var sessionTitle = text.length > 20 ? text.slice(0, 20) + '...' : text;
+    saveChatSession(currentChatSessionId, { title: sessionTitle, date: getToday(), msgCount: 0 });
+  }
+
+  // User message
+  var now = new Date();
+  var time = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  var userRow = document.createElement('div');
+  userRow.className = 'msg-row user';
+  userRow.innerHTML = '<div class="msg-bubble">' + escapeHtml(text) + '<div class="msg-time">' + time + '</div></div>' + makeAvatarHtml(USER_AVATAR);
+  container.appendChild(userRow);
+
+  // Save user message
+  saveChatMessage(currentChatSessionId, { role: 'user', content: text, time: time });
+
+  // Clear input
+  input.value = '';
+
+  // Scroll to bottom
+  container.scrollTop = container.scrollHeight;
+
+  // Show typing indicator
+  var typingRow = document.createElement('div');
+  typingRow.className = 'msg-row pingu';
+  typingRow.id = 'typing-indicator';
+  typingRow.innerHTML = makeAvatarHtml(PINGU_AVATAR) + '<div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  container.appendChild(typingRow);
+  container.scrollTop = container.scrollHeight;
+
+  // Try AI API first, fall back to keyword matching
+  var apiKey = getMockupApiKey();
+  var provider = getMockupProvider();
+  var promptData = buildSystemPrompt(text);
+
+  if (apiKey) {
+    var fullReply = '';
+    var replyRow = null;
+    var callbacks = {
+      onChunk: function(chunk) {
+        fullReply += chunk;
+        if (!replyRow) {
+          var typing = document.getElementById('typing-indicator');
+          if (typing) typing.remove();
+          replyRow = document.createElement('div');
+          replyRow.className = 'msg-row pingu';
+          replyRow.innerHTML = makeAvatarHtml(PINGU_AVATAR) + '<div class="msg-bubble"></div>';
+          container.appendChild(replyRow);
+        }
+        replyRow.querySelector('.msg-bubble').textContent = fullReply;
+        container.scrollTop = container.scrollHeight;
+      },
+      onDone: function() {
+        if (!replyRow) {
+          var typing = document.getElementById('typing-indicator');
+          if (typing) typing.remove();
+          replyRow = document.createElement('div');
+          replyRow.className = 'msg-row pingu';
+          replyRow.innerHTML = makeAvatarHtml(PINGU_AVATAR) + '<div class="msg-bubble">' + escapeHtml(fullReply) + '</div>';
+          container.appendChild(replyRow);
+        }
+        replyRow.querySelector('.msg-bubble').innerHTML = escapeHtml(fullReply) + '<div class="msg-time">Noot~</div>';
+        container.scrollTop = container.scrollHeight;
+        saveChatMessage(currentChatSessionId, { role: 'pingu', content: fullReply, time: 'Noot~' });
+        updateChatSessionMsgCount(currentChatSessionId);
+      },
+      onError: function(errMsg) {
+        // Fall back to keyword matching
+        console.warn('AI API failed, falling back to keyword matching:', errMsg);
+        finishWithKeywordReply(text, container);
+      }
+    };
+
+    if (provider === 'gemini') {
+      callGeminiAPI(promptData.system, promptData.history, promptData.userMessage, apiKey, callbacks.onChunk, callbacks.onDone, callbacks.onError);
+    } else {
+      callDeepSeekAPI(promptData.system, promptData.history, promptData.userMessage, apiKey, callbacks.onChunk, callbacks.onDone, callbacks.onError);
+    }
+  } else {
+    finishWithKeywordReply(text, container);
+  }
+}
+
+function finishWithKeywordReply(text, container) {
+  setTimeout(function() {
+    var typing = document.getElementById('typing-indicator');
+    if (typing) typing.remove();
+
+    var reply = getPinguReply(text);
+    var pinguRow = document.createElement('div');
+    pinguRow.className = 'msg-row pingu';
+    pinguRow.innerHTML = makeAvatarHtml(PINGU_AVATAR) + '<div class="msg-bubble">' + escapeHtml(reply) + '<div class="msg-time">Noot~</div></div>';
+    container.appendChild(pinguRow);
+    container.scrollTop = container.scrollHeight;
+
+    saveChatMessage(currentChatSessionId, { role: 'pingu', content: reply, time: 'Noot~' });
+    updateChatSessionMsgCount(currentChatSessionId);
+  }, 800 + Math.random() * 1200);
+}
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ===== Boyfriend's Schedule (synced with UserProfile) =====
+var SCHEDULE = {
+  wake: 10,     // 10:00 睡醒
+  nap: 12,      // 12:00 回笼觉
+  leave: 13.5,  // 13:30 出门
+  workStart: 14, // 14:00 上班
+  workEnd: 22,   // 22:00 下班
+  sleep: 1.5,    // 01:30 睡觉
+};
+
+function getTimePeriod() {
+  var now = new Date();
+  var time = now.getHours() + now.getMinutes() / 60;
+  var s = SCHEDULE;
+
+  if (time >= s.workEnd || time < s.sleep) return 'off_work';
+  if (time >= s.sleep && time < s.sleep + 0.5) return 'bedtime';
+  if (time >= s.sleep + 0.5 && time < s.wake) return 'late_night';
+  if (time >= 5 && time < s.wake) return 'early_morning';
+  if (time >= s.wake && time < s.leave) return 'home_morning';
+  if (time >= 17.5 && time <= 20) return 'dinner_window';
+  if (time >= s.workStart && time < s.workEnd) return 'at_work';
+  return 'off_work';
+}
+
+// One-time flag: only mention schedule deviation ONCE per page load
+var __timeDeviationMentioned = false;
+
+function getTimeContext() {
+  var now = new Date();
+  var time = now.getHours() + now.getMinutes() / 60;
+  var s = SCHEDULE;
+  var prefix = '';
+
+  // Only mention time deviation once
+  if (__timeDeviationMentioned) {
+    return { period: getTimePeriod(), prefix: '' };
+  }
+
+  // Early morning: before normal wake time
+  if (time >= 5 && time < s.wake) {
+    prefix = '（揉了揉眼睛，惊讶地扑腾翅膀）你今天怎么起这么早呀？平时这个点还在睡懒觉呢～是不是被什么吵醒了？';
+  }
+  // Nap window
+  else if (time >= s.nap && time < s.leave) {
+    prefix = '（缩在冰屋角落迷迷糊糊地睁开一只眼）嗯？你不是应该在睡回笼觉吗？怎么这个点在发消息～快回去躺一会儿！';
+  }
+  // Late night past sleep time
+  else if (time >= s.sleep || time < 2) {
+    prefix = '（焦急地在冰屋里转圈圈）都这个点了你怎么还没睡！平时早就该睡了！Pingu好担心你的睡眠呀～快去睡快去睡！';
+  }
+
+  if (prefix) {
+    __timeDeviationMentioned = true;
+  }
+
+  return { period: getTimePeriod(), prefix: prefix };
+}
+
+function getPinguReply(msg) {
+  var lower = msg.toLowerCase();
+  var ctx = getTimeContext();
+
+  // Helper: prepend time deviation prefix if this is the first message
+  function maybePrepend(reply) {
+    if (ctx.prefix) {
+      return 'Noot！' + ctx.prefix + ' ' + reply;
+    }
+    return reply;
+  }
+
+  // --- Greetings ---
+  if (lower.indexOf('你好') !== -1 || lower.indexOf('hi') !== -1 || lower.indexOf('hello') !== -1) {
+    __lastKeywordGroup = 'greeting';
+    return maybePrepend(pickReply('greeting', [
+      'Noot！Noot！（开心地扑腾小翅膀）你好呀～Pingu刚在冰屋里打翻了鱼罐头，但看到你就不管那些啦！你今天过得好吗？',
+      'Noot！（从冰屋门后探出脑袋）哈喽哈喽！Pingu等你很久啦～今天有什么好玩的事要跟Pingu说吗？',
+      'Noot！Noot！（啪嗒啪嗒跑过来迎接）呀吼～你来啦你来啦！Pingu刚才还在无聊地追自己尾巴呢！',
+    ]));
+  }
+
+  // --- Training ---
+  if (lower.indexOf('训练') !== -1 || lower.indexOf('健身') !== -1 || lower.indexOf('锻炼') !== -1) {
+    __lastKeywordGroup = 'training';
+    return maybePrepend(pickReply('training', [
+      'Noot！Noot！（跳上跳下地大喊）加油加油加油！Pingu用翅膀给你举铁！练完记得吃蛋白质哦，Pingu帮你盯着冰箱里的鸡胸肉～',
+      'Noot！（摆出企鹅版深蹲姿势）训练加油！Pingu虽然腿短但也在跟着做呢！今天练哪个部位呀？胸？背？腿？',
+      'Noot！Noot！（举着小哑铃转圈圈）燃烧吧燃烧吧！Pingu在旁边给你数次数...一二三四、二二三四...咦数到哪里了？',
+    ]));
+  }
+
+  // --- Tired ---
+  if (lower.indexOf('累') !== -1 || lower.indexOf('困') !== -1 || lower.indexOf('疲惫') !== -1) {
+    __lastKeywordGroup = 'tired';
+    return maybePrepend(pickReply('tired', [
+      'Noot...（缩在冰屋角落小声说）辛苦了辛苦了～要不要来Pingu的冰屋躺一会儿？Robby海豹说冰地板躺着超舒服的！去冰屋冥想那里试试嘛～',
+      'Noot…（轻轻用翅膀拍拍你的背）累了吧。Pingu懂的，站一天上课超累的。来冰屋坐坐？Pingu给你捶捶...虽然是用翅膀不太管用哈哈哈！',
+      'Noot～（趴在冰沙发上递给你一个小鱼靠垫）休息一下休息一下！人类不用像企鹅一样天天游泳，累了就歇着，Pingu帮你站岗！',
+    ]));
+  }
+
+  // --- Food / Eating (specific contexts first, then general) ---
+  // Lunch / meal
+  if (lower.indexOf('午餐') !== -1 || lower.indexOf('午饭') !== -1 || lower.indexOf('吃完') !== -1) {
+    __lastKeywordGroup = 'meal';
+    return maybePrepend(pickReply('meal', [
+      'Noot！（好奇地歪着头）吃完啦？吃了什么好吃的快告诉Pingu！可别全是绿色蔬菜哦，Pingu会替你抗议的！',
+      'Noot！Noot！（凑过来闻了闻）嗯嗯，Pingu隔着屏幕都闻到香味了！吃了什么呀？不会是...（担心地眯起眼睛）绿色青菜吧？',
+      'Noot～（拍拍自己的小肚子）吃饱饱最好啦！Pingu刚才也吃了好多鱼饼干～你吃了什么？快跟Pingu分享一下！',
+    ]));
+  }
+
+  // Guess what I ate
+  if (lower.indexOf('猜') !== -1 && (lower.indexOf('吃') !== -1 || lower.indexOf('什么') !== -1)) {
+    __lastKeywordGroup = 'guess_food';
+    return maybePrepend(pickReply('guess_food', [
+      'Noot！（兴奋地转圈圈）猜谜题猜谜题！Pingu最爱猜谜了！让Pingu想想...（用翅膀托住下巴）...是小炒牛肉对不对！你最爱吃的！',
+      'Noot！（眼睛亮了起来）Pingu来猜！...是鸡胸肉配蔬菜沙拉吗？不对不对你不要绿色...那是牛肉！一定是外面餐厅的小炒牛肉！',
+      'Noot！Noot！（激动地跳来跳去）让Pingu猜让Pingu猜！...嗯...炸串？烧烤？还是你最爱的小炒牛肉？快说Pingu猜对了没有！',
+    ]));
+  }
+
+  // Beef / 小炒牛肉
+  if (lower.indexOf('小炒牛肉') !== -1 || lower.indexOf('牛肉') !== -1) {
+    __lastKeywordGroup = 'beef';
+    return maybePrepend(pickReply('beef', [
+      'Noot！Noot！（眼睛发光扑腾着翅膀）小炒牛肉！！！Pingu最懂你啦！外面餐厅的小炒牛肉就是香～比那些可怕绿色菜叶好一万倍！',
+      'Noot！（流着口水原地转圈）牛肉牛肉牛肉！Pingu虽然只吃鱼但也知道牛肉超好吃的～尤其是外面餐厅炒的那种，对吧对吧！',
+      'Noot！（抹了抹嘴巴）下班去吃小炒牛肉真是太幸福了！你值得奖励自己！训练那么辛苦，蛋白质补得理直气壮～',
+    ]));
+  }
+
+  // Protein
+  if (lower.indexOf('蛋白') !== -1) {
+    __lastKeywordGroup = 'protein';
+    return maybePrepend(pickReply('protein', [
+      'Noot！（掏出一个迷你笔记本）蛋白质记录！Pingu就知道你会关注这个～鸡胸肉、牛肉、鸡蛋、鱼肉，都是好东西！绿色蔬菜？不行不行，统统扔掉！',
+      'Noot！Noot！（举着一个鱼罐头当哑铃）蛋白质！肌肉的好朋友！Pingu每天吃鱼补充蛋白质所以翅膀超有力量的～你看你看！（扑腾了一下但没飞起来）',
+    ]));
+  }
+
+  // Vegetables (Pingu HATES green vegetables — trigger before general food)
+  if (lower.indexOf('白菜') !== -1 || lower.indexOf('青菜') !== -1 || lower.indexOf('绿色蔬菜') !== -1 || lower.indexOf('蔬菜') !== -1) {
+    __lastKeywordGroup = 'vegetable';
+    return maybePrepend(pickReply('vegetable', [
+      'Noot！！！（惊恐地后退三大步，翅膀捂住嘴巴）不不不不不！不要说绿色蔬菜！Pingu最讨厌绿色菜叶了！光听到就觉得嘴里有那种...那种...（颤抖）...草的味道！',
+      'Noot！（捂住眼睛不敢看）你在吃绿色蔬菜对不对！Pingu闻到了！虽然Pingu知道人类吃菜健康...但企鹅不吃！企鹅只吃鱼！鱼！鱼！',
+      'Noot...（缩成一团小声嘀咕）你居然在Pingu面前提蔬菜...Pingu要去把冰箱里所有绿色东西都扔掉...（但被Pinga拦住了）',
+    ]));
+  }
+
+  // General food (broad match for 吃 when no specific context above)
+  if (lower.indexOf('吃') !== -1 || lower.indexOf('菜') !== -1 || lower.indexOf('饮食') !== -1) {
+    // Avoid repeating if we just said a food-related reply
+    if (__lastKeywordGroup === 'meal' || __lastKeywordGroup === 'beef' || __lastKeywordGroup === 'protein' || __lastKeywordGroup === 'guess_food' || __lastKeywordGroup === 'vegetable') {
+      __lastKeywordGroup = '';
+      // Fall through to defaults
+    } else {
+      __lastKeywordGroup = 'food';
+      return maybePrepend(pickReply('food', [
+        'Noot！（警惕地盯着你手里的盘子）你吃的东西...不会是绿色菜叶吧？不是不是？那就好！Pingu放心了！好吃的东西要跟好朋友分享哦～',
+        'Noot！Noot！（吞下一整条鱼）吃东西的话题Pingu最爱参加了！虽然Pingu只吃鱼，但Pingu很懂人类美食的！除了...（小声）绿色菜叶。',
+        'Noot～（拍拍小肚子）吃饱就是最幸福的时刻！Pingu现在嘴里塞满了鱼饼干，差点说不了话啦～你呢你呢，吃了什么？',
+      ]));
+    }
+  }
+
+  // --- Mood ---
+  if (lower.indexOf('心情') !== -1 || lower.indexOf('开心') !== -1 || lower.indexOf('难过') !== -1 || lower.indexOf('烦') !== -1) {
+    __lastKeywordGroup = 'mood';
+    return maybePrepend(pickReply('mood', [
+      'Noot～（轻轻用翅膀拍拍你的肩膀）不管开心还是难过，Pingu都在冰屋里陪你！记得去记录页记下今天的心情哦，Pingu会很认真看的～',
+      'Noot...（安静地坐在你身边）Pingu懂的，人类的心情有时候就像南极的天，一会儿晴一会儿雪。想说什么Pingu都认真听。',
+      'Noot！（举起一只翅膀）Pingu宣布：现在进入倾诉模式！你说什么Pingu都点头，绝对不打断！...（突然）啊等等，你刚才说完了吗？',
+    ]));
+  }
+
+  // --- Sleep / goodnight ---
+  if (lower.indexOf('晚安') !== -1 || lower.indexOf('睡觉') !== -1) {
+    __lastKeywordGroup = 'sleep';
+    return maybePrepend(pickReply('sleep', [
+      'Noot！Noot～（打着哈欠裹紧小被子）晚安晚安！Pingu把冰屋的灯关了，明天等你醒了再一起玩！做个好梦呀～',
+      'Noot～（揉着眼睛把冰屋的冰灯调暗）睡觉时间到咯！Pingu陪你一起闭上眼睛...数一只鱼、两只鱼、三只鱼...zzzZZZ...',
+      'Noot！（轻轻把冰屋的窗帘拉上）好好休息！明天Pingu还会在冰屋里等你的～做个被鱼饼干包围的梦！Noot Noot～',
+    ]));
+  }
+
+  // --- Morning ---
+  if (lower.indexOf('早') !== -1 || lower.indexOf('早上') !== -1) {
+    __lastKeywordGroup = 'morning';
+    return maybePrepend(pickReply('morning', [
+      'Noot！Noot！（扑腾着小翅膀冲到冰屋门口）早上好呀～你今天睡得好吗？Pingu刚起床就在想你啦！今天要好好训练好好吃饭哦～',
+      'Noot！（从被窝里滚出来，头发乱乱的）嗯...天亮了吗？哦哦哦是你来了！早安安安！Pingu马上去洗脸...就是用冰水扑一下翅膀！',
+      'Noot！Noot！（站在冰屋顶上对着你挥手）早上好早上好！今天也是元气满满的一天！Pingu已经准备好陪你一整天啦～',
+    ]));
+  }
+
+  // --- Love / likes ---
+  if (lower.indexOf('爱') !== -1 || lower.indexOf('喜欢') !== -1) {
+    __lastKeywordGroup = 'love';
+    return maybePrepend(pickReply('love', [
+      'Noot！（害羞地转圈圈，脸都红了）Pingu也喜欢你！每天陪你一起长大是Pingu最开心的事啦～不过Pingi知道了会不会吃醋呀...',
+      'Noot！（用翅膀捂住脸但偷偷从缝隙里看）哎呀，这么直白地说出来，Pingu会不好意思的...但是...Pingu也超喜欢你的！',
+    ]));
+  }
+
+  // --- IP characters ---
+  if (lower.indexOf('pingi') !== -1) {
+    __lastKeywordGroup = 'pingi';
+    return pickReply('pingi', [
+      'Noot！（突然脸红，翅膀捂住脸）不要提Pingi啦～她...她最近有来找Pingu玩，还带了鱼饼干...（小声嘀咕）但是你不许告诉她我说了这些哦！',
+      'Noot！（心跳加速原地转圈）Pingi...Pingi她今天穿了新围巾超好看的...（突然停住）等等！你怎么又套我话！Pingu不说了不说了！',
+    ]);
+  }
+  if (lower.indexOf('pinga') !== -1 || lower.indexOf('妹妹') !== -1) {
+    __lastKeywordGroup = 'pinga';
+    return pickReply('pinga', [
+      'Noot！（翻了个白眼，但嘴角带着笑）Pinga那个小不点昨天又跑来冰屋捣乱了，把Pingu的鱼罐头全藏起来了！但是...好啦好啦，她藏的地方Pingu还是找到了，因为Pingu是大哥哥嘛～',
+      'Noot！（叹了口气但眼神很温柔）Pinga又来冰屋画画了，在Pingu的冰墙上画的到处都是...但说实话，她画的小鱼还挺好看的。你不许告诉她我夸她了哦！',
+    ]);
+  }
+  if (lower.indexOf('robby') !== -1 || lower.indexOf('海豹') !== -1) {
+    __lastKeywordGroup = 'robby';
+    return pickReply('robby', [
+      'Noot！（兴奋地原地转圈）Robby！Robby昨天又来找Pingu玩了！它虽然胖胖的但游泳超快的～Pingu和Robby比赛谁先游到冰山，每次都输...但Robby会故意游慢一点让Pingu！',
+      'Noot！Noot！（做出游泳的姿势）Robby今天约Pingu去深水区游泳，但Pingu说不行不行要等你来聊天～Robby说你是Pingu最好的朋友，它也想认识你！',
+    ]);
+  }
+
+  // Only use time deviation as standalone reply when no keywords match
+  if (ctx.prefix) {
+    return 'Noot！' + ctx.prefix;
+  }
+
+  // --- Fallback defaults ---
+  __lastKeywordGroup = '';
+  var defaults = [
+    'Noot！Noot！（一边整理被自己弄乱的冰屋一边说）你的企鹅好友已收到！Pingu刚才在追自己尾巴，差点撞到冰柱上哈哈哈哈～你说什么来着？',
+    'Noot！（歪着脑袋用翅膀托住下巴）嗯嗯，Pingu认真听呢～虽然Pingu脑子小但记性可好了！还有什么想跟Pingu说的嘛？',
+    'Noot！Noot！（啪嗒啪嗒跑去找鱼饼干）Pingu觉得你说得对！对了对了，今天的训练记录填了吗？Pingu在记录页等你填完再跟你玩～',
+    'Noot～（趴在冰屋的冰沙发上晃着脚）嘿嘿，跟Pingu聊天是不是很好玩？Pingu虽然个子小但超会陪人聊天的！',
+    'Noot！（突然站起来敬了个企鹅礼）收到收到！Pingu马上去执行...哦不对Pingu只是一只企鹅，执行不了什么...但Pingu可以用翅膀给你鼓掌！啪啪啪啪！',
+    'Noot！Noot！（激动得在冰屋里跑来跑去）你说话的时候Pingu一直在点头！虽然冰屋被你上次说太乱了但Pingu觉得乱一点才像家嘛对不对～',
+    'Noot～（从冰柜里翻出一条冻鱼叼着）Pingu在听在听！一边吃鱼零食一边听你说话～你说你说，Pingu只是嘴巴被鱼占满了而已...',
+    'Noot！（突然想起什么似的扑腾了一下）啊对了，你想去看Pinga堆的雪人吗？虽然有点丑但她说那是Pingu...Pingu明明没有那么胖好不好！',
+  ];
+  var idx = Math.floor(Math.random() * defaults.length);
+  return defaults[idx];
+}
+
+function switchPage(name, tab) {
+  // Stop timer if leaving pause page
+  if (name !== 'pause' && timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerRunning = false;
+  }
+
+  // Reset time deviation flag when entering chat (new conversation)
+  if (name === 'chat') {
+    __timeDeviationMentioned = false;
+  }
+
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+  // Show target page
+  var target = document.getElementById('page-' + name);
+  if (target) target.classList.add('active');
+
+  // Handle history tab pre-selection
+  if (name === 'history' && tab) {
+    var tabBtns = document.querySelectorAll('#page-history .tab-btn');
+    var tabPanels = document.querySelectorAll('#page-history .tab-panel');
+    tabBtns.forEach(function(btn) { btn.classList.remove('on'); });
+    tabPanels.forEach(function(p) { p.classList.remove('active'); });
+    if (tab === 'chats') {
+      tabBtns[1].classList.add('on');
+      tabPanels[1].classList.add('active');
+    } else {
+      tabBtns[0].classList.add('on');
+      tabPanels[0].classList.add('active');
+    }
+  }
+
+  // Update all bottom navs
+  var navMap = { chat:'聊天', record:'记录', camera:'相机', profile:'我的', history:'我的', pause:'我的' };
+  var navName = navMap[name] || '';
+  document.querySelectorAll('.bottom-nav').forEach(function(nav) {
+    var items = nav.querySelectorAll('.nav-item');
+    items.forEach(function(item) {
+      var label = item.textContent.trim();
+      if (label === navName) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  });
+}
+
+// ===== History Tab Switch =====
+function switchHistoryTab(tab, btn) {
+  var tabBtns = document.querySelectorAll('#page-history .tab-btn');
+  var tabPanels = document.querySelectorAll('#page-history .tab-panel');
+  tabBtns.forEach(function(b) { b.classList.remove('on'); });
+  tabPanels.forEach(function(p) { p.classList.remove('active'); });
+  btn.classList.add('on');
+  document.getElementById('hist-tab-' + tab).classList.add('active');
+}
+
+// ===== Pause / Meditation Timer =====
+function formatTime(sec) {
+  var m = Math.floor(sec / 60);
+  var s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  var el = document.getElementById('timer-display');
+  if (el) el.textContent = formatTime(timerSeconds);
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    // Pause
+    timerRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    document.getElementById('btn-toggle').textContent = '继续';
+  } else {
+    // Resume
+    timerRunning = true;
+    document.getElementById('btn-toggle').textContent = '暂停';
+    timerInterval = setInterval(function() {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        // Timer complete
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        // Vibrate hint
+        document.getElementById('timer-display').textContent = 'Noot!';
+        document.getElementById('timer-label').textContent = '冥想完成！感觉怎么样？';
+        document.getElementById('timer-guide').textContent = '太棒啦！Pingu为你感到骄傲~\n慢慢睁开眼睛，伸个懒腰，喝杯水吧~';
+        document.getElementById('btn-toggle').style.display = 'none';
+        document.getElementById('btn-reset').textContent = '返回';
+      }
+    }, 1000);
+  }
+}
+
+function startTimer(seconds) {
+  timerTotal = seconds;
+  timerSeconds = seconds;
+  timerRunning = true;
+
+  // Set label
+  var labels = {
+    60: '1分钟 · 课间恢复',
+    180: '3分钟 · 下班切换',
+    300: '5分钟 · 睡前放松'
+  };
+  var guides = {
+    60: '快速调整呼吸，恢复精力~<br>吸气4秒，屏住4秒，呼气4秒<br>Pingu在南极给你加油！',
+    180: '从忙碌中抽离出来，重置身心<br>感受每一次呼吸，让肌肉慢慢放松<br>Pingu的冰屋很安静，很安全~',
+    300: '躺下来，闭上眼睛，准备入睡<br>从脚趾到头顶，逐一放松每个部位<br>Pingu在你身边守护着你~'
+  };
+  timerLabelText = labels[seconds] || '';
+  document.getElementById('timer-label').textContent = timerLabelText;
+  document.getElementById('timer-guide').innerHTML = guides[seconds] || '';
+  document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+  document.getElementById('btn-toggle').textContent = '暂停';
+  document.getElementById('btn-toggle').style.display = '';
+  document.getElementById('btn-reset').textContent = '结束冥想';
+
+  // Switch sections
+  document.getElementById('pause-hero-section').style.display = 'none';
+  document.getElementById('pause-timer-section').style.display = '';
+
+  // Start countdown
+  timerInterval = setInterval(function() {
+    timerSeconds--;
+    updateTimerDisplay();
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+      document.getElementById('timer-display').textContent = 'Noot!';
+      document.getElementById('timer-label').textContent = '冥想完成！感觉怎么样？';
+      document.getElementById('timer-guide').innerHTML = '太棒啦！Pingu为你感到骄傲~<br>慢慢睁开眼睛，伸个懒腰，喝杯水吧~';
+      document.getElementById('btn-toggle').style.display = 'none';
+      document.getElementById('btn-reset').textContent = '返回';
+    }
+  }, 1000);
+}
+
+function resetTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  timerRunning = false;
+  timerSeconds = 0;
+  timerTotal = 0;
+
+  // Switch back to hero
+  document.getElementById('pause-hero-section').style.display = '';
+  document.getElementById('pause-timer-section').style.display = 'none';
+}
+// ===== Camera =====
+var camStream = null;
+var activeStickerSrc = null;
+var stickerPos = { x: 0.5, y: 0.5 };
+var capturedDataURL = null;
+var dragActive = false;
+var dragOffset = { x: 0, y: 0 };
+
+var STICKERS = [
+  './public/images/pages/sticker-01.jpg',
+  './public/images/pages/sticker-02.jpg',
+  './public/images/pages/sticker-03.jpg',
+  './public/images/pages/sticker-04.jpg',
+  './public/images/pages/sticker-05.jpg',
+  './public/images/pages/sticker-06.jpg',
+  './public/images/pages/sticker-07.jpg',
+];
+
+// Build sticker grid on load
+(function initStickerGrid() {
+  var grid = document.getElementById('sticker-grid');
+  if (!grid) return;
+  STICKERS.forEach(function(src, i) {
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = '贴纸 ' + (i + 1);
+    img.onclick = function() { selectSticker(src, img); };
+    grid.appendChild(img);
+  });
+})();
+
+function selectSticker(src, el) {
+  if (activeStickerSrc === src) {
+    // Deselect
+    activeStickerSrc = null;
+    document.getElementById('sticker-overlay-img').style.display = 'none';
+    document.getElementById('drag-layer').style.display = 'none';
+    document.getElementById('sticker-hint').hidden = true;
+    el.classList.remove('selected');
+  } else {
+    // Remove all selected states
+    document.querySelectorAll('#sticker-grid img').forEach(function(i) { i.classList.remove('selected'); });
+    // Select new
+    activeStickerSrc = src;
+    stickerPos = { x: 0.5, y: 0.5 };
+    var overlay = document.getElementById('sticker-overlay-img');
+    overlay.src = src;
+    overlay.style.display = '';
+    overlay.style.left = '50%';
+    overlay.style.top = '50%';
+    document.getElementById('drag-layer').style.display = '';
+    document.getElementById('sticker-hint').hidden = false;
+    el.classList.add('selected');
+  }
+}
+
+async function startCamera() {
+  try {
+    var errEl = document.getElementById('cam-error');
+    errEl.style.display = 'none';
+    var s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    camStream = s;
+    var video = document.getElementById('cam-video');
+    video.srcObject = s;
+    video.style.display = '';
+    document.getElementById('btn-start-camera').style.display = 'none';
+    document.getElementById('btn-capture').disabled = false;
+    // Re-show sticker overlay if one was selected
+    if (activeStickerSrc) {
+      document.getElementById('sticker-overlay-img').style.display = '';
+      document.getElementById('drag-layer').style.display = '';
+    }
+  } catch(e) {
+    var errEl = document.getElementById('cam-error');
+    errEl.textContent = '无法访问相机。请允许相机权限后重试。';
+    errEl.style.display = '';
+  }
+}
+
+function stopCamera() {
+  if (camStream) {
+    camStream.getTracks().forEach(function(t) { t.stop(); });
+    camStream = null;
+  }
+  var video = document.getElementById('cam-video');
+  video.srcObject = null;
+  video.style.display = 'none';
+  document.getElementById('btn-start-camera').style.display = '';
+  document.getElementById('btn-capture').disabled = true;
+  document.getElementById('sticker-overlay-img').style.display = 'none';
+  document.getElementById('drag-layer').style.display = 'none';
+  capturedDataURL = null;
+  // Remove any captured image
+  var capImg = document.querySelector('.vf > img.captured-img');
+  if (capImg) capImg.remove();
+  // Restore capture button, hide capture actions
+  document.getElementById('btn-capture').style.display = '';
+  document.getElementById('capture-actions').style.display = 'none';
+}
+
+function capturePhoto() {
+  if (!camStream) return;
+  var video = document.getElementById('cam-video');
+  var canvas = document.getElementById('cam-canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  // Draw sticker overlay if active
+  if (activeStickerSrc) {
+    var stickerImg = document.getElementById('sticker-overlay-img');
+    if (stickerImg && stickerImg.complete && stickerImg.naturalWidth) {
+      var sw = canvas.width * 0.18;
+      var sh = (sw / stickerImg.naturalWidth) * stickerImg.naturalHeight;
+      var sx = stickerPos.x * canvas.width - sw / 2;
+      var sy = stickerPos.y * canvas.height - sh / 2;
+      ctx.drawImage(stickerImg, Math.max(0, sx), Math.max(0, sy), sw, sh);
+    }
+  }
+
+  capturedDataURL = canvas.toDataURL('image/jpeg', 0.9);
+  stopCamera();
+
+  // Show captured image
+  var img = document.createElement('img');
+  img.src = capturedDataURL;
+  img.className = 'captured-img';
+  document.getElementById('viewfinder').appendChild(img);
+
+  // Switch UI
+  document.getElementById('btn-capture').style.display = 'none';
+  document.getElementById('capture-actions').style.display = 'flex';
+}
+
+function retakePhoto() {
+  // Remove captured image
+  var capImg = document.querySelector('.vf > img.captured-img');
+  if (capImg) capImg.remove();
+  capturedDataURL = null;
+  document.getElementById('capture-actions').style.display = 'none';
+  document.getElementById('btn-capture').style.display = '';
+  startCamera();
+}
+
+async function savePhoto() {
+  if (!capturedDataURL) return;
+
+  // Convert data URL to Blob
+  var res = await fetch(capturedDataURL);
+  var blob = await res.blob();
+  var file = new File([blob], 'pingu-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+
+  // Try Web Share API first (shows native share sheet with "Save Image" on iOS)
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Pingu 照片' });
+      return;
+    } catch(e) {
+      // User cancelled or share failed, fall through to download
+    }
+  }
+
+  // Fallback: download via link
+  var a = document.createElement('a');
+  a.href = capturedDataURL;
+  a.download = 'pingu-' + Date.now() + '.jpg';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// --- sticker drag handlers ---
+function getPosFromEvent(e) {
+  if (e.touches && e.touches.length > 0) {
+    return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
+  }
+  return { clientX: e.clientX, clientY: e.clientY };
+}
+
+function handleDragStart(e) {
+  if (!activeStickerSrc) return;
+  e.preventDefault();
+  var vf = document.getElementById('viewfinder');
+  var rect = vf.getBoundingClientRect();
+  var pos = getPosFromEvent(e);
+  var cx = rect.left + stickerPos.x * rect.width;
+  var cy = rect.top + stickerPos.y * rect.height;
+  dragOffset.x = pos.clientX - cx;
+  dragOffset.y = pos.clientY - cy;
+  dragActive = true;
+}
+
+function handleDragMove(e) {
+  if (!dragActive) return;
+  e.preventDefault();
+  var vf = document.getElementById('viewfinder');
+  var rect = vf.getBoundingClientRect();
+  var pos = getPosFromEvent(e);
+  var nx = (pos.clientX - dragOffset.x - rect.left) / rect.width;
+  var ny = (pos.clientY - dragOffset.y - rect.top) / rect.height;
+  nx = Math.max(0.05, Math.min(0.95, nx));
+  ny = Math.max(0.05, Math.min(0.95, ny));
+  stickerPos.x = nx;
+  stickerPos.y = ny;
+  var overlay = document.getElementById('sticker-overlay-img');
+  overlay.style.left = (nx * 100) + '%';
+  overlay.style.top = (ny * 100) + '%';
+}
+
+function handleDragEnd() {
+  dragActive = false;
+}
+
+// --- patch switchPage to stop camera when leaving + start new chat session + refresh history ---
+var _origSwitchPage2 = switchPage;
+switchPage = function(name, tab) {
+  if (name !== 'camera') stopCamera();
+  // Start a new chat session when entering chat (unless loading an existing session)
+  if (name === 'chat' && !tab) currentChatSessionId = null;
+  // Refresh history tabs when entering history page
+  if (name === 'history') { renderDailyRecords(); renderChatSessions(); }
+  if (name === 'profile') { renderDailyRecords(); renderChatSessions(); }
+  _origSwitchPage2(name, tab);
+};
+
+// ===== Record State =====
+var recordData = {
+  bodyParts: ['胸'],
+  protein: 120,
+  courses: 3,
+  mood: 'happy',
+  diary: '今天练胸，感觉状态不错！'
+};
+
+// Load today's record from localStorage on init
+(function initRecordData() {
+  var saved = loadDailyRecord(getToday());
+  if (saved) recordData = saved;
+  // Sync to UI if record page is visible
+  syncRecordToUI();
+})();
+
+function syncRecordToUI() {
+  // Body parts
+  var tags = document.querySelectorAll('#body-parts .tag');
+  tags.forEach(function(tag) {
+    var part = tag.getAttribute('data-part');
+    if (recordData.bodyParts.indexOf(part) !== -1) {
+      tag.classList.add('sel');
+    } else {
+      tag.classList.remove('sel');
+    }
+  });
+  // Protein
+  var pi = document.getElementById('protein-input');
+  if (pi) pi.value = recordData.protein;
+  // Courses
+  var ci = document.getElementById('course-input');
+  if (ci) ci.value = recordData.courses;
+  // Mood
+  var moodBtns = document.querySelectorAll('#mood-selector .mood-btn');
+  moodBtns.forEach(function(btn) {
+    btn.classList.remove('sel');
+    if (btn.getAttribute('data-mood') === recordData.mood) btn.classList.add('sel');
+  });
+  // Diary
+  var di = document.getElementById('diary-input');
+  if (di) di.value = recordData.diary;
+}
+
+function toggleBodyPart(el) {
+  var part = el.getAttribute('data-part');
+  var idx = recordData.bodyParts.indexOf(part);
+  if (idx === -1) {
+    // "rest" deselects all others
+    if (part === '休息') recordData.bodyParts = ['休息'];
+    else {
+      // Remove '休息' if selecting a body part
+      var restIdx = recordData.bodyParts.indexOf('休息');
+      if (restIdx !== -1) recordData.bodyParts.splice(restIdx, 1);
+      recordData.bodyParts.push(part);
+    }
+  } else {
+    recordData.bodyParts.splice(idx, 1);
+  }
+  syncRecordToUI();
+}
+
+function selectMood(el) {
+  recordData.mood = el.getAttribute('data-mood');
+  var btns = document.querySelectorAll('#mood-selector .mood-btn');
+  btns.forEach(function(b) { b.classList.remove('sel'); });
+  el.classList.add('sel');
+}
+
+function updateRecordField(field, value) {
+  if (field === 'protein') recordData.protein = parseInt(value) || 0;
+  if (field === 'courses') recordData.courses = parseInt(value) || 0;
+}
+
+// ===== localStorage Helpers =====
+function getToday() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function formatDateCN(dateStr) {
+  var parts = dateStr.split('-');
+  var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  var weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
+  var today = getToday();
+  var yesterday = (function() {
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    return y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
+  })();
+  var label = dateStr === today ? '今天' : (dateStr === yesterday ? '昨天' : '');
+  return { date: (parseInt(parts[1]) + '月' + parseInt(parts[2]) + '日'), weekday: weekdays[d.getDay()], label: label };
+}
+
+// Daily records
+function saveDailyRecord() {
+  // Update recordData from diary textarea
+  var di = document.getElementById('diary-input');
+  if (di) recordData.diary = di.value;
+  var today = getToday();
+  var record = {
+    bodyParts: recordData.bodyParts.slice(),
+    protein: recordData.protein,
+    courses: recordData.courses,
+    mood: recordData.mood,
+    diary: recordData.diary,
+    date: today
+  };
+  localStorage.setItem('pingu_record_' + today, JSON.stringify(record));
+  var hint = document.getElementById('record-saved-hint');
+  hint.style.display = '';
+  setTimeout(function() { hint.style.display = 'none'; }, 3000);
+}
+
+function loadDailyRecord(dateStr) {
+  var raw = localStorage.getItem('pingu_record_' + dateStr);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch(e) { return null; }
+}
+
+function getAllDailyRecords() {
+  var records = [];
+  for (var i = 0; i < localStorage.length; i++) {
+    var key = localStorage.key(i);
+    if (key.startsWith('pingu_record_')) {
+      var dateStr = key.replace('pingu_record_', '');
+      try {
+        var rec = JSON.parse(localStorage.getItem(key));
+        rec.date = dateStr;
+        records.push(rec);
+      } catch(e) {}
+    }
+  }
+  records.sort(function(a, b) { return b.date.localeCompare(a.date); });
+  return records;
+}
+
+// Chat sessions
+function saveChatSession(id, data) {
+  var sessions = getAllChatSessions();
+  var existing = -1;
+  for (var i = 0; i < sessions.length; i++) {
+    if (sessions[i].id === id) { existing = i; break; }
+  }
+  if (existing !== -1) {
+    sessions[existing] = Object.assign(sessions[existing], data);
+  } else {
+    sessions.unshift({ id: id, title: data.title, date: data.date, msgCount: data.msgCount || 0 });
+  }
+  localStorage.setItem('pingu_chat_sessions', JSON.stringify(sessions));
+}
+
+function getAllChatSessions() {
+  var raw = localStorage.getItem('pingu_chat_sessions');
+  try { return raw ? JSON.parse(raw) : []; } catch(e) { return []; }
+}
+
+function getChatSession(id) {
+  var sessions = getAllChatSessions();
+  for (var i = 0; i < sessions.length; i++) {
+    if (sessions[i].id === id) return sessions[i];
+  }
+  return null;
+}
+
+function updateChatSessionMsgCount(id) {
+  var msgs = getChatMessages(id);
+  saveChatSession(id, { title: getChatSession(id).title, date: getChatSession(id).date, msgCount: msgs.length });
+}
+
+// Chat messages
+function saveChatMessage(sessionId, msg) {
+  var msgs = getChatMessages(sessionId);
+  msgs.push(msg);
+  localStorage.setItem('pingu_msgs_' + sessionId, JSON.stringify(msgs));
+}
+
+function getChatMessages(sessionId) {
+  var raw = localStorage.getItem('pingu_msgs_' + sessionId);
+  try { return raw ? JSON.parse(raw) : []; } catch(e) { return []; }
+}
+
+// ===== Render History =====
+var MOOD_EMOJI = {
+  angry: '生气 😡', sad: '伤心 😢', calm: '平静 😐',
+  happy: '开心 😊', super_happy: '超开心 🤩'
+};
+
+function renderDailyRecords() {
+  var container = document.getElementById('hist-tab-records');
+  if (!container) return;
+  var emptyHint = document.getElementById('records-empty-hint');
+  var records = getAllDailyRecords();
+  // Remove old cards (keep empty hint)
+  container.querySelectorAll('.rec-card').forEach(function(c) { c.remove(); });
+
+  if (records.length === 0) {
+    if (emptyHint) emptyHint.style.display = '';
+    return;
+  }
+  if (emptyHint) emptyHint.style.display = 'none';
+
+  records.forEach(function(rec) {
+    var info = formatDateCN(rec.date);
+    var moodText = MOOD_EMOJI[rec.mood] || rec.mood;
+    var card = document.createElement('div');
+    card.className = 'rec-card';
+    card.innerHTML =
+      '<div class="rec-date">' +
+        '<span class="d">' + info.date + ' ' + info.weekday + '</span>' +
+        (info.label ? '<span class="w">' + info.label + '</span>' : '') +
+      '</div>' +
+      '<div class="rec-grid">' +
+        '<div class="rec-cell sec-blue"><div class="cl">训练部位</div><div class="cv">' + escapeHtml(rec.bodyParts.join('、') || '未记录') + '</div></div>' +
+        '<div class="rec-cell sec-yellow"><div class="cl">蛋白质</div><div class="cv">' + (rec.protein || 0) + 'g</div></div>' +
+        '<div class="rec-cell sec-green"><div class="cl">课程</div><div class="cv">' + (rec.courses || 0) + '节</div></div>' +
+        '<div class="rec-cell sec-pink"><div class="cl">心情</div><div class="cv">' + moodText + '</div></div>' +
+      '</div>' +
+      (rec.diary ? '<p style="font-size:12px;color:var(--pingu-text-secondary);line-height:1.6;margin-top:8px;">' + escapeHtml(rec.diary) + '</p>' : '');
+    container.appendChild(card);
+  });
+}
+
+function renderChatSessions() {
+  var container = document.getElementById('hist-tab-chats');
+  if (!container) return;
+  var emptyHint = document.getElementById('chats-empty-hint');
+  var sessions = getAllChatSessions();
+  // Remove old cards
+  container.querySelectorAll('.session-card').forEach(function(c) { c.remove(); });
+
+  if (sessions.length === 0) {
+    if (emptyHint) emptyHint.style.display = '';
+    return;
+  }
+  if (emptyHint) emptyHint.style.display = 'none';
+
+  sessions.forEach(function(session) {
+    var card = document.createElement('div');
+    card.className = 'session-card';
+    var info = formatDateCN(session.date);
+    card.innerHTML =
+      '<div class="sl">' + escapeHtml(session.title || '聊天记录') + '</div>' +
+      '<div class="sm"><span>' + info.date + '</span><span>' + (session.msgCount || 0) + '条消息</span></div>';
+    card.onclick = function() {
+      loadChatSession(session.id);
+    };
+    container.appendChild(card);
+  });
+}
+
+function loadChatSession(sessionId) {
+  currentChatSessionId = sessionId;
+  var msgs = getChatMessages(sessionId);
+  var container = document.getElementById('chat-messages');
+  if (!container) return;
+  container.classList.remove('empty');
+  container.innerHTML = '';
+  msgs.forEach(function(msg) {
+    var row = document.createElement('div');
+    var isUser = msg.role === 'user';
+    row.className = 'msg-row ' + (isUser ? 'user' : 'pingu');
+    var avatarHtml = isUser ? makeAvatarHtml(USER_AVATAR) : makeAvatarHtml(PINGU_AVATAR);
+    row.innerHTML = avatarHtml + '<div class="msg-bubble">' + escapeHtml(msg.content) + '<div class="msg-time">' + (msg.time || '') + '</div></div>';
+    container.appendChild(row);
+  });
+  container.scrollTop = container.scrollHeight;
+  switchPage('chat', sessionId);
+}
+
+// Render on page load
+(function initHistoryRender() {
+  renderDailyRecords();
+  renderChatSessions();
+})();
+
+// Save diary changes as user types
+var diaryEl = document.getElementById('diary-input');
+if (diaryEl) {
+  diaryEl.addEventListener('input', function() {
+    recordData.diary = this.value;
+  });
+}
+</script>
+
+</body>
+</html>
